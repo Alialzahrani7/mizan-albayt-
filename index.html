@@ -22,6 +22,19 @@
 @media(max-width:800px){.charts{grid-template-columns:1fr}.chart-wrap{min-height:200px}.stat strong{font-size:19px}}
 @media(max-width:430px){.stat strong{font-size:16px}.chart-head h3{font-size:16px}.donut{width:145px}}
 
+
+/* Brand badges */
+.brand-badge{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:66px;height:32px;border-radius:9px;padding:3px 8px;line-height:1;direction:ltr;overflow:hidden}
+.brand-badge img{display:block;max-width:100%;height:25px;object-fit:contain}
+.brand-badge.tabby{background:#6cff93;color:#1a1919}
+.brand-badge.tamara{background:linear-gradient(110deg,#ffc38f,#f5b5dc,#b6a1ff);color:#212442}
+.brand-badge.loan{background:#e4f2ed;color:#075c50;min-width:34px;width:34px;padding:6px}
+.brand-badge.loan svg{width:22px;height:22px}
+.tabs button:has(.brand-badge){padding:5px 8px;display:inline-flex;align-items:center;justify-content:center}
+.tabs button.active:has(.brand-badge){outline:2px solid #087f68;outline-offset:1px}
+.itemtop .brand-badge{margin-bottom:7px}
+.brand-badge .fallback{font-weight:900;font-family:Arial,sans-serif;font-size:16px}
+
 </style></head>
 <body>
 <div class="wrap">
@@ -55,7 +68,7 @@
       <div class="muted" id="paydayText">يوم الراتب: —</div>
     </section>
     <div class="tabs" id="tabs">
-      <button class="active" data-filter="all">الكل</button><button data-filter="loan">القروض</button><button data-filter="tabby">تابي</button><button data-filter="tamara">تمارا</button><button data-filter="event">المناسبات</button><button data-filter="other">أخرى</button>
+      <button class="active" data-filter="all">الكل</button><button data-filter="loan" aria-label="القروض" title="القروض"></button><button data-filter="tabby" aria-label="تابي" title="تابي"></button><button data-filter="tamara" aria-label="تمارا" title="تمارا"></button><button data-filter="event">المناسبات</button><button data-filter="other">أخرى</button>
     </div>
     <section class="panel">
       <div class="sectionhead"><h2 id="listTitle">كل الالتزامات</h2><button class="btn" id="addBtn">＋ إضافة التزام</button></div>
@@ -96,6 +109,14 @@ const days=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/8
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function nextSalary(){let t=today(),day=settings.payday,d=new Date(t.getFullYear(),t.getMonth(),Math.min(day,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));if(d<=t)d=new Date(t.getFullYear(),t.getMonth()+1,Math.min(day,new Date(t.getFullYear(),t.getMonth()+2,0).getDate()));return dateISO(d)}
 function remain(r){return Math.max(0,Number(r.total_amount||0)-Number(r.installment_amount||0)*Number(r.paid_installments||0))}
+
+const brandAssets={tabby:'https://mintcdn.com/tabby-5f40add6/mSxigihZ6kg5u8Qn/images/marketing/ksa/logo-badge-v1.png?auto=format&fit=max&n=mSxigihZ6kg5u8Qn&q=85&s=1c9a928220760cf4e2d6de9e09b3ecd1',tamara:'https://cdn.brandfetch.io/id3w1MfSst/theme/dark/logo.svg?c=1bxid64Mup7aczewSAYMX&t=1762330444299'};
+function brandBadge(t){
+ if(t==='loan')return '<span class="brand-badge loan" role="img" aria-label="قرض"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6 9 6H3zM5 20h14M3 22h18M7 11v7m5-7v7m5-7v7"/></svg></span>';
+ if(!brandAssets[t])return '';
+ return `<span class="brand-badge ${t}" role="img" aria-label="${t==='tabby'?'تابي':'تمارا'}"><img src="${brandAssets[t]}" alt="${t}" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="fallback" hidden>${t}</span></span>`;
+}
+
 function typeName(t){return ({loan:'قرض',tabby:'تابي',tamara:'تمارا',event:'مناسبة',other:'أخرى'})[t]||t}
 function ownerName(t){return ({me:'أنا',wife:'الزوجة',shared:'مشترك'})[t]||t}
 async function loadAll(){
@@ -123,7 +144,7 @@ function renderCharts(){
  const max=Math.max(1,...Object.values(sums));
  $('typeChart').replaceChildren();
  Object.entries(sums).forEach(([k,v])=>{if(!v)return;const row=document.createElement('div');row.className='bar-row';
- const label=document.createElement('div');label.className='bar-label';const name=document.createElement('b');name.textContent=typeName(k);const val=document.createElement('span');val.textContent=fmt(v);label.append(name,val);
+ const label=document.createElement('div');label.className='bar-label';const name=document.createElement('b');if(['loan','tabby','tamara'].includes(k)){name.innerHTML=brandBadge(k)}else{name.textContent=typeName(k);}const val=document.createElement('span');val.textContent=fmt(v);label.append(name,val);
  const track=document.createElement('div');track.className='bar-track';const fill=document.createElement('div');fill.style.width=(v/max*100)+'%';fill.style.background=colors[k];track.append(fill);row.append(label,track);$('typeChart').append(row);});
  if(!$('typeChart').children.length){$('typeChart').textContent='لا توجد التزامات لعرضها بعد';}
 }
@@ -143,7 +164,7 @@ function render(){
   let left=Math.max(0,Number(r.total_installments||1)-Number(r.paid_installments||0)),pct=Math.min(100,Number(r.total_installments||1)?Number(r.paid_installments||0)/Number(r.total_installments||1)*100:0),d=r.next_due_date?days(todayS,r.next_due_date):null;
   let el=document.createElement('article');el.className='item';
   let dueText=d===null?'لم يحدد موعد':d<0?'متأخرة '+Math.abs(d)+' يوم':d===0?'تستحق اليوم':'بعد '+d+' يوم';
-  el.innerHTML=`<div class="itemtop"><div><h3></h3><span class="chip">${typeName(r.type)} · ${ownerName(r.owner)}</span></div><div class="money">${fmt(r.installment_amount)}</div></div><div class="itemmeta"><span>المتبقي: <b>${fmt(remain(r))}</b></span><span>${left} دفعة متبقية</span></div><div class="progress"><i style="width:${pct}%"></i></div><div class="itemmeta"><span>تم سداد ${r.paid_installments||0} من ${r.total_installments||1}</span><span>${Math.round(pct)}٪</span></div><div class="itemmeta"><span>الدفعة القادمة: ${r.next_due_date||'—'}</span><b>${dueText}</b></div><div class="actions"><button class="btn light edit">تعديل</button><button class="btn paid">تسجيل دفعة</button></div>`;
+  el.innerHTML=`<div class="itemtop"><div>${brandBadge(r.type)}<h3></h3><span class="chip">${typeName(r.type)} · ${ownerName(r.owner)}</span></div><div class="money">${fmt(r.installment_amount)}</div></div><div class="itemmeta"><span>المتبقي: <b>${fmt(remain(r))}</b></span><span>${left} دفعة متبقية</span></div><div class="progress"><i style="width:${pct}%"></i></div><div class="itemmeta"><span>تم سداد ${r.paid_installments||0} من ${r.total_installments||1}</span><span>${Math.round(pct)}٪</span></div><div class="itemmeta"><span>الدفعة القادمة: ${r.next_due_date||'—'}</span><b>${dueText}</b></div><div class="actions"><button class="btn light edit">تعديل</button><button class="btn paid">تسجيل دفعة</button></div>`;
   el.querySelector('h3').textContent=r.name;el.querySelector('.edit').onclick=()=>openEdit(r);el.querySelector('.paid').onclick=()=>payOne(r);box.append(el);
  });
 }
@@ -164,6 +185,7 @@ $('deleteBtn').onclick=async()=>{let id=$('rowId').value;if(!id||!confirm('هل 
 $('addBtn').onclick=()=>openEdit(null);$('settingsBtn').onclick=()=>{$('sSalary').value=settings.salary||0;$('sWife').value=settings.wife_salary||0;$('sDay').value=settings.payday||27;$('settingsModal').classList.add('open')};
 $('settingsForm').onsubmit=async e=>{e.preventDefault();let p={household_id:householdId,salary:Number($('sSalary').value),wife_salary:Number($('sWife').value),payday:Number($('sDay').value)};let {error}=await db.from('family_settings').upsert(p,{onConflict:'household_id'});if(error){toast('تعذر الحفظ: '+error.message);return}$('settingsModal').classList.remove('open');toast('تم تحديث الإعدادات');await loadSettings()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('open'));
+document.querySelectorAll('#tabs button').forEach(b=>{if(['loan','tabby','tamara'].includes(b.dataset.filter))b.innerHTML=brandBadge(b.dataset.filter)});
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});
 $('login').onclick=async()=>{let {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){toast('تعذر الدخول: '+error.message);return}await boot()};
 $('reset').onclick=async()=>{let email=$('email').value;if(!email){toast('اكتب بريدك الإلكتروني أولاً');return}let {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.href});toast(error?'تعذر إرسال رابط الاستعادة: '+error.message:'إذا كان البريد مسجلاً فسيصلك رابط استعادة كلمة المرور')};
